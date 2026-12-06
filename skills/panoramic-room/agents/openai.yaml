@@ -1,0 +1,3 @@
+interface:
+  display_name: "全景房间交互"
+  short_description: "用于制作可拖动环看、支持上下微调和物件热点的全景场景"
