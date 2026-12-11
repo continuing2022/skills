@@ -17,7 +17,9 @@
 
 ## 使用附带的 Three.js 渲染器
 
-将两个 TypeScript 文件放进已有项目。容器需有明确的宽高，canvas 用 CSS 铺满该容器。代码使用 WebGL2。遇到返回空值或上下文中断，页面可显示预先选好的静态画面。
+将 [panorama.ts](../assets/panorama.ts) 与 [panorama-math.ts](../assets/panorama-math.ts) 放在同一目录。适用范围为水平整圈、垂直关于地平线对称的等距圆柱图。偏心裁剪先还原地平线或同步修改采样与热点公式。透视单图、立方体面需先按实际投影转换。容器需有明确的宽高，canvas 用 CSS 铺满该容器。
+
+源图左上角为百分比原点，向右增加偏航，向上增加仰角。角度单位为度。垂直覆盖需满足 `2 * (maxPitch + 1) < verticalSpan <= 180`。视场函数返回的是半视场角的正切值。转接透视相机时按 `2 * atan(halfHeight)` 得到弧度，再转成度。
 
 ```ts
 import { mountPanorama } from './panorama'
@@ -25,6 +27,7 @@ import { projectPanoramaSpot } from './panorama-math'
 
 const layout = { startYaw: -90, verticalSpan: 120, maxPitch: 7, wrapFeather: 0.024 }
 const viewer = await mountPanorama(container, imageUrl, layout, setCanvasAvailable)
+setCanvasAvailable(viewer !== null)
 viewer?.draw(yaw, pitch)
 
 const aspect = container.clientWidth / container.clientHeight
@@ -33,4 +36,4 @@ const screen = projectPanoramaSpot(30.4, 56.2, yaw, pitch, aspect, layout)
 // Use coordinates measured from the actual image, in percentages from its top left.
 ```
 
-用户拖动期间更新角度，容器尺寸变化时同步重新计算热点坐标。离开页面时调用 `viewer.dispose()`。只在展开图的左右边缘确实处于同一片低纹理区域、但光色略有差别时，才开启 `wrapFeather`。位置和摄影视场要匹配当前用户的素材。
+首次挂载遇到 WebGL2 不可用或纹理加载失败会返回 `null`。后续上下文丢失与恢复通过回调通知。保留静态画面和可用内容入口。拖动或容器变化时用同一组角度和非零尺寸更新画面与热点。离开页面时调用 `viewer?.dispose()`，异步加载完成时若容器已卸载也要释放。只在低纹理接缝确实有轻微色差时开启 `wrapFeather`。
